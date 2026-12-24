@@ -970,7 +970,15 @@ async function main() {
   console.log(
     `done: ${picked.length} new items, ${pending.length} AI rewrites, ${history.length} days`,
   );
+  process.exit(0);
 }
+
+// Never let a slow network keep the job open for hours.
+const guard = setTimeout(() => {
+  console.error('timeout: stopped after 8 minutes');
+  process.exit(0);
+}, 8 * 60 * 1000);
+guard.unref();
 
 main().catch((err) => {
   console.error(err);
