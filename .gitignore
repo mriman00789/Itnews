@@ -1,6 +1,7 @@
 node_modules/
 upload/
 techline-upload.zip
+itnews-upload.zip
 .DS_Store
 *.log
 preview-home.png
