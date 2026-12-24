@@ -3,6 +3,17 @@
     "date": "2026-12-24",
     "items": [
       {
+        "title": "Popular to-do app Things now works with ChatGPT and Claude",
+        "link": "https://techcrunch.com/2026/12/24/popular-to-do-app-things-now-works-with-chatgpt-and-claude/",
+        "summary": "Users can now ask their preferred AI assistant to create to-dos, organize projects, and manage their schedules in Things.",
+        "image": "https://techcrunch.com/wp-content/uploads/2026/12/mcp-hero-io80.jpg?resize=1200,749",
+        "source": "TechCrunch",
+        "publisher": "",
+        "published": "2026-12-24T15:00:00.000Z",
+        "id": "https://techcrunch.com/2026/12/24/popular-to-do-app-things-now-works-with-chatgpt-and-claude",
+        "category": "ai"
+      },
+      {
         "title": "Meta employees knew AI answers might ‘drive traffic away from publishers’",
         "link": "https://www.theverge.com/ai-artificial-intelligence/1062683/meta-entrepreneur-lawsuit-unredacted-quotes",
         "summary": "An unredacted filing in the copyright lawsuit between Entrepreneur magazine and Meta directly quotes Meta employees discussing the risk their AI models posed to the websites they were being trained on. One admitted that \"we're benefitting from their content without sharing the benefits($$).\" A variety of Meta employees",

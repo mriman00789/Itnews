@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-24T14:13:55.724Z",
+  "checkedAt": "2026-12-24T15:10:55.502Z",
   "pending": 24,
   "ok": false,
-  "error": "GEMINI_API_KEY is not set",
+  "error": "gemini-2.0-flash: HTTP 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.0-flash is no longer available. Please update your code to use models/gemini-3.8-flas",
   "model": "",
   "count": 0
 }
