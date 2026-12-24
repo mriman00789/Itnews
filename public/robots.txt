@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mriman00789.github.io/Itnews/sitemap.xml

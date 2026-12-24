@@ -10,9 +10,17 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PUBLIC = path.join(ROOT, 'public');
 const DATA = path.join(ROOT, 'data');
 
-const MAX_ITEMS = 14;
+const MAX_ITEMS = 24;
 const KEEP_DAYS = 30;
 const MAX_AGE_DAYS = 3;
+const SLIDES = 10;
+
+const SITE_URL = (process.env.SITE_URL || 'https://mriman00789.github.io/Itnews/').replace(
+  /\/*$/,
+  '/',
+);
+const SITE_NAME = 'تک‌لاین';
+const SITE_DESC = 'خلاصه فارسی اخبار تکنولوژی جهان: هوش مصنوعی، موبایل، کامپیوتر، نرم‌افزار و سخت‌افزار. هر روز به‌روز می‌شود.';
 
 const FEEDS = [
   { name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml' },
@@ -25,6 +33,84 @@ const FEEDS = [
   },
   { name: 'BBC Technology', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml' },
   { name: 'Wired', url: 'https://www.wired.com/feed/rss' },
+];
+
+// Order matters: the first match wins.
+const CATEGORIES = [
+  {
+    slug: 'ai',
+    name: 'هوش مصنوعی',
+    desc: 'مدل‌ها، ابزارها و خبرهای هوش مصنوعی.',
+    keywords: [
+      'ai ', 'ais ', 'artificial intelligence', 'openai', 'chatgpt', 'gemini', 'copilot',
+      'llm', 'deepmind', 'machine learning', 'deepfake', 'anthropic', 'claude', 'midjourney',
+      'stable diffusion', 'neural', 'chatbot', 'gpt',
+    ],
+  },
+  {
+    slug: 'mobile',
+    name: 'موبایل',
+    desc: 'گوشی، تبلت و هر چیز جیبی.',
+    keywords: [
+      'iphone', 'android', 'galaxy', 'pixel', 'smartphone', 'phone', 'ipad', 'tablet',
+      'oneplus', 'xiaomi', 'huawei', 'samsung', 'airpods', 'wearable', 'smartwatch', 'ios',
+      'smart glasses', 'glasses', 'kindle', 'kobo', 'fitbit', 'headset', 'vr', 'tablets',
+    ],
+  },
+  {
+    slug: 'hardware',
+    name: 'سخت‌افزار',
+    desc: 'تراشه، پردازنده، گجت و قطعات.',
+    keywords: [
+      'chip', 'gpu', 'cpu', 'nvidia', 'amd', 'intel', 'qualcomm', 'tsmc', 'semiconductor',
+      'ssd', 'battery', 'charger', 'robot', 'drone', 'drones', 'camera sensor', 'risc-v',
+      'processor', 'display panel', 'electric vehicle', 'cybercab', 'satellite', 'data center',
+      'server', 'servers', 'lidar', 'sensor', 'fcc',
+    ],
+  },
+  {
+    slug: 'software',
+    name: 'نرم‌افزار',
+    desc: 'اپلیکیشن، سیستم‌عامل، امنیت و به‌روزرسانی.',
+    keywords: [
+      'app ', 'apps', 'software', 'update', 'windows', 'macos', 'linux', 'chrome', 'browser',
+      'spotify', 'netflix', 'tiktok', 'instagram', 'whatsapp', 'telegram', 'google play',
+      'app store', 'security', 'malware', 'ransomware', 'vpn', 'password', 'hack', 'patch',
+    ],
+  },
+  {
+    slug: 'computer',
+    name: 'کامپیوتر',
+    desc: 'لپ‌تاپ، رایانه رومیزی و لوازم کار.',
+    keywords: [
+      'laptop', 'macbook', 'desktop', 'monitor', 'keyboard', 'mouse', 'pc ', 'chromebook',
+      'workstation', 'docking', 'usb-c', 'webcam', 'printer',
+    ],
+  },
+  {
+    slug: 'other',
+    name: 'فناوری',
+    desc: 'دیگر خبرهای دنیای فناوری.',
+    keywords: [],
+  },
+];
+
+const CAT_BY_SLUG = new Map(CATEGORIES.map((c) => [c.slug, c]));
+
+const TECH_HINT =
+  /(tech|\bai\b|artificial intelligence|phone|smartphone|iphone|android|\bapp|software|chip|robot|laptop|computer|cyber|data|google|apple|microsoft|\bmeta\b|amazon|nvidia|openai|tesla|samsung|startup|internet|digital|cloud|gadget|gaming|console|xbox|playstation|stream|browser|security|hack)/i;
+const NOISE =
+  /(invest|\betf\b|\bstocks?\b|shareholder|dividend|portfolio|worth today|earnings|market cap|nasdaq|s&p|\bbuy\b.*\bshares?\b|% off|discount code|deal of the day)/i;
+
+// Google News mixes in press releases and finance blogs. Keep known outlets only.
+const PUBLISHERS = [
+  'the verge', 'techcrunch', 'ars technica', 'engadget', 'wired', 'bbc', 'reuters', 'bloomberg',
+  'associated press', 'ap news', 'the new york times', 'the guardian', 'cnbc', 'financial times',
+  'the wall street journal', 'venturebeat', 'mashable', 'the information', 'axios', 'npr',
+  'android authority', '9to5google', '9to5mac', 'macrumors', 'gsm arena', 'gsmarena',
+  "tom's hardware", 'toms hardware', 'xda developers', 'digital trends', 'cnet', 'cnn',
+  'the washington post', 'nikkei', 'the register', 'zdnet', 'mit technology review',
+  'the atlantic', 'time', 'forbes', 'business insider', 'stat news', 'semafor', 'rest of world',
 ];
 
 /* ---------- helpers ---------- */
@@ -76,8 +162,7 @@ function normalizeLink(url) {
   try {
     const u = new URL(url);
     u.hash = '';
-    const clean = `${u.origin}${u.pathname}`.replace(/\/+$/, '').toLowerCase();
-    return clean;
+    return `${u.origin}${u.pathname}`.replace(/\/+$/, '').toLowerCase();
   } catch {
     return (url || '').trim().toLowerCase();
   }
@@ -86,6 +171,61 @@ function normalizeLink(url) {
 function isoDate(value) {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Scores every category instead of stopping at the first hit, so a phone story
+// that mentions AI once still lands in "mobile".
+function categorize(item) {
+  const title = (item.title || '').toLowerCase();
+  const body = (item.summary || '').toLowerCase();
+  let best = 'other';
+  let bestScore = 0;
+  for (const cat of CATEGORIES) {
+    if (!cat.keywords.length) continue;
+    let score = 0;
+    for (const kw of cat.keywords) {
+      const re = new RegExp(`\\b${escapeRe(kw.trim())}\\b`, 'i');
+      if (re.test(title)) score += 3;
+      else if (re.test(body)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = cat.slug;
+    }
+  }
+  return best;
+}
+
+const catOf = (item) => CAT_BY_SLUG.get(item.category || 'other') || CAT_BY_SLUG.get('other');
+
+// Many feeds ship no picture. Read the article page for its preview image.
+async function enrichImages(items) {
+  const missing = items.filter((it) => !it.image).slice(0, 24);
+  const queue = [...missing];
+  async function worker() {
+    while (queue.length) {
+      const item = queue.shift();
+      try {
+        const res = await fetch(item.link, {
+          headers: { 'user-agent': 'Mozilla/5.0 (compatible; TechLineBot/1.0)', accept: 'text/html' },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) continue;
+        const html = (await res.text()).slice(0, 400000);
+        const m =
+          html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+          html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ||
+          html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+        if (m) item.image = decodeEntities(m[1]);
+      } catch {
+        /* keep the placeholder */
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  console.log(`images: ${items.filter((it) => it.image).length}/${items.length} items have a picture`);
 }
 
 async function fetchText(url) {
@@ -115,6 +255,13 @@ function parseFeed(xml, source) {
       link = m ? decodeEntities(m[1]) : '';
     }
     if (!title || !link) continue;
+    // Google News search is noisy: drop finance and non-tech stories.
+    let publisher = '';
+    if (source === 'Google News') {
+      publisher = tagText(entry, 'source');
+      const okPublisher = PUBLISHERS.some((p) => publisher.toLowerCase().includes(p));
+      if (!okPublisher || NOISE.test(title) || !TECH_HINT.test(title)) continue;
+    }
 
     const rawDate =
       tagText(entry, 'pubDate') ||
@@ -137,16 +284,24 @@ function parseFeed(xml, source) {
       entry.match(/<enclosure[^>]*url="([^"]+)"/i) ||
       entry.match(/<media:thumbnail[^>]*url="([^"]+)"/i);
     if (media) image = decodeEntities(media[1]);
+    if (!image) {
+      const decoded = decodeEntities(entry);
+      const m = decoded.match(/<img[^>]+src=["']([^"']+)["']/i);
+      if (m) image = m[1];
+    }
 
-    items.push({
+    const item = {
       title: title.replace(/\s+-\s+[^-]+$/, (m) => (source === 'Google News' ? '' : m)).trim(),
       link,
       summary,
       image,
       source,
+      publisher,
       published,
       id: normalizeLink(link),
-    });
+    };
+    item.category = categorize(item);
+    items.push(item);
   }
   return items;
 }
@@ -165,7 +320,8 @@ async function askAi(model, key, items) {
     'You are the editor of a Persian technology news site.',
     'For each item, translate the title into natural Persian and write a short Persian summary of 2 sentences (max 220 characters).',
     'Be neutral and factual. Do not invent facts that are not in the input.',
-    'Return ONLY a JSON array with objects: {"i": number, "title_fa": string, "summary_fa": string}.',
+    'Pick one category for each item from: ai, mobile, hardware, software, computer, other.',
+    'Return ONLY a JSON array with objects: {"i": number, "title_fa": string, "summary_fa": string, "category": string}.',
     '',
     JSON.stringify(payload),
   ].join('\n');
@@ -213,6 +369,8 @@ async function aiRewrite(items, key) {
         if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
         if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
           item.summary = row.summary_fa.trim();
+        if (typeof row.category === 'string' && CAT_BY_SLUG.has(row.category.trim()))
+          item.category = row.category.trim();
         item.translated = true;
         count += 1;
       }
@@ -226,7 +384,7 @@ async function aiRewrite(items, key) {
   return { ok: false, error: lastErr.slice(0, 400), model: '', count: 0 };
 }
 
-/* ---------- page rendering ---------- */
+/* ---------- dates ---------- */
 
 function faParts(d, withWeekday) {
   const parts = new Intl.DateTimeFormat('fa-IR', {
@@ -244,23 +402,75 @@ function faParts(d, withWeekday) {
 const fa = (d) => faParts(d, true);
 const faShort = (d) => faParts(d, false);
 
-function card(item) {
+/* ---------- rendering ---------- */
+
+function thumb(item) {
   const initial = (item.source || '?').trim().charAt(0).toUpperCase();
-  const media = item.image
-    ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-    : `<div class="ph" aria-hidden="true">${escapeHtml(initial)}</div>`;
+  if (item.image) {
+    return `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer">`;
+  }
+  return `<div class="ph" aria-hidden="true">${escapeHtml(initial)}</div>`;
+}
+
+function card(item, prefix = '') {
+  const cat = catOf(item);
   return `      <article class="card">
-        <div class="thumb">${media}</div>
+        <a class="thumb" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${thumb(item)}</a>
         <div class="body">
-          <span class="source">${escapeHtml(item.source)}</span>
-          <h2>${escapeHtml(item.title)}</h2>
+          <div class="meta">
+            <a class="badge c-${cat.slug}" href="${prefix}category/${cat.slug}.html">${escapeHtml(cat.name)}</a>
+            <span class="source">${escapeHtml(item.publisher || item.source)}</span>
+          </div>
+          <h2><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a></h2>
           <p>${escapeHtml(item.summary || '')}</p>
           <a class="read" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">خواندن اصل خبر ↗</a>
         </div>
       </article>`;
 }
 
-function layout({ title, description, prefix, content, footer }) {
+function slide(item, index) {
+  const cat = catOf(item);
+  return `        <a class="slide${index === 0 ? ' is-active' : ''}" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">
+          ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" referrerpolicy="no-referrer">` : `<span class="ph big" aria-hidden="true">${escapeHtml((item.source || '?').charAt(0))}</span>`}
+          <span class="slide-body">
+            <span class="badge c-${cat.slug}">${escapeHtml(cat.name)}</span>
+            <span class="slide-title">${escapeHtml(item.title)}</span>
+            <span class="slide-source">${escapeHtml(item.publisher || item.source)}</span>
+          </span>
+        </a>`;
+}
+
+function carousel(items) {
+  if (!items.length) return '';
+  return `    <section class="carousel" data-carousel aria-label="خبرهای مهم">
+      <div class="slides">
+${items.map(slide).join('\n')}
+      </div>
+      <button class="nav prev" type="button" data-prev aria-label="اسلاید قبلی">‹</button>
+      <button class="nav next" type="button" data-next aria-label="اسلاید بعدی">›</button>
+      <div class="dots" data-dots></div>
+    </section>`;
+}
+
+function jsonLd(data) {
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
+function layout({
+  title,
+  description,
+  prefix,
+  content,
+  canonical = '',
+  ogImage = '',
+  head = '',
+  active = '',
+}) {
+  const navItems = [
+    ['index.html', 'امروز', 'home'],
+    ...CATEGORIES.map((c) => [`category/${c.slug}.html`, c.name, c.slug]),
+    ['archive/index.html', 'آرشیو', 'archive'],
+  ];
   return `<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -268,22 +478,41 @@ function layout({ title, description, prefix, content, footer }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0b0d12">
+  ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ''}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:title" content="${escapeHtml(title)}">
+  <meta property="og:description" content="${escapeHtml(description)}">
+  ${canonical ? `<meta property="og:url" content="${escapeHtml(canonical)}">` : ''}
+  ${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}">` : ''}
+  <meta name="twitter:card" content="${ogImage ? 'summary_large_image' : 'summary'}">
+  <meta name="twitter:title" content="${escapeHtml(title)}">
+  <meta name="twitter:description" content="${escapeHtml(description)}">
   <link rel="icon" href="${prefix}favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE_NAME)}" href="${prefix}feed.xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${prefix}style.css">
+${head}
 </head>
 <body>
   <header class="top">
-    <div class="wrap">
+    <div class="wrap bar">
       <a class="brand" href="${prefix}index.html">
-        <span class="dot"></span>
-        تک‌لاین
+        <span class="branddot"></span>
+        ${escapeHtml(SITE_NAME)}
       </a>
-      <nav>
-        <a href="${prefix}index.html">امروز</a>
-        <a href="${prefix}archive/index.html">آرشیو</a>
+      <nav class="cats" aria-label="دسته‌ها">
+${navItems
+  .map(
+    ([href, label, key]) =>
+      `        <a class="${active === key ? 'on' : ''}" href="${prefix}${href}">${escapeHtml(label)}</a>`,
+  )
+  .join('\n')}
       </nav>
     </div>
   </header>
@@ -291,8 +520,9 @@ function layout({ title, description, prefix, content, footer }) {
 ${content}
   </main>
   <footer class="wrap">
-    <p>${footer}</p>
+    <p>${escapeHtml(SITE_NAME)} — اخبار فناوری با خلاصه فارسی. ساخته‌شده با فیدهای آزاد خبری و هوش مصنوعی.</p>
   </footer>
+  <script src="${prefix}app.js" defer></script>
 </body>
 </html>
 `;
@@ -301,22 +531,73 @@ ${content}
 function homePage(days) {
   const [latest, ...older] = days;
   const items = latest?.items || [];
-  const cards = items.map(card).join('\n');
-  const content = items.length
-    ? `    <section class="hero">
+  if (!items.length) {
+    return layout({
+      title: `${SITE_NAME} | اخبار تکنولوژی هر روز`,
+      description: SITE_DESC,
+      prefix: '',
+      canonical: SITE_URL,
+      active: 'home',
+      content: `    <section class="hero">
       <h1>اخبار تکنولوژی، هر روز</h1>
+      <p class="lead">هنوز خبری ثبت نشده است. اجرای بعدی اخبار را می‌آورد.</p>
+    </section>`,
+    });
+  }
+
+  // Slides with a real picture look better, so they come first.
+  const top = [...items.filter((it) => it.image), ...items.filter((it) => !it.image)].slice(
+    0,
+    SLIDES,
+  );
+  const strip = CATEGORIES.map((cat) => {
+    const list = items.filter((it) => catOf(it).slug === cat.slug).slice(0, 3);
+    if (list.length < 1) return '';
+    return `    <section class="strip">
+      <div class="strip-head">
+        <h2><a href="category/${cat.slug}.html">${escapeHtml(cat.name)}</a></h2>
+        <a class="more" href="category/${cat.slug}.html">همه ${escapeHtml(cat.name)} ←</a>
+      </div>
+      <div class="grid three">
+${list.map((it) => card(it)).join('\n')}
+      </div>
+    </section>`;
+  })
+    .filter(Boolean)
+    .join('\n\n');
+
+  const content = `    <section class="hero">
+      <h1>${escapeHtml(SITE_NAME)}؛ اخبار تکنولوژی، هر روز</h1>
       <p class="date">${escapeHtml(fa(new Date(latest.date)))}</p>
-      <p class="lead">${escapeHtml(String(items.length))} خبر تازه از منابع معتبر دنیای فناوری، با خلاصه فارسی.</p>
     </section>
 
-    <section class="grid">
-${cards}
+${carousel(top)}
+
+    <section class="latest">
+      <div class="strip-head">
+        <h2>تازه‌ترین خبرها</h2>
+        <span class="count">${escapeHtml(String(items.length))} خبر</span>
+      </div>
+      <div class="grid">
+${items.map((it) => card(it)).join('\n')}
+      </div>
+    </section>
+
+${strip}
+
+    <section class="cats-links">
+      <h2>دسته‌بندی‌ها</h2>
+      <ul class="chips">
+${CATEGORIES.map(
+  (c) => `        <li><a class="badge c-${c.slug}" href="category/${c.slug}.html">${escapeHtml(c.name)}</a></li>`,
+).join('\n')}
+      </ul>
     </section>
 
 ${
   older.length
     ? `    <section class="older">
-      <h2 class="section-title">روزهای قبل</h2>
+      <div class="strip-head"><h2>روزهای قبل</h2><a class="more" href="archive/index.html">آرشیو کامل ←</a></div>
       <ul class="daylist">
 ${older
   .slice(0, 8)
@@ -328,36 +609,67 @@ ${older
       </ul>
     </section>`
     : ''
-}`
-    : `    <section class="hero">
-      <h1>اخبار تکنولوژی، هر روز</h1>
-      <p class="lead">هنوز خبری ثبت نشده است. اجرای بعدی اخبار را می‌آورد.</p>
-    </section>`;
+}`;
 
+  const ogImage = top.find((it) => it.image)?.image || '';
   return layout({
-    title: 'تک‌لاین | اخبار تکنولوژی هر روز',
-    description: 'خلاصه فارسی اخبار تکنولوژی جهان، هر روز به‌روز می‌شود.',
+    title: `${SITE_NAME} | اخبار تکنولوژی هر روز`,
+    description: SITE_DESC,
     prefix: '',
+    canonical: SITE_URL,
+    ogImage,
+    active: 'home',
     content,
-    footer: 'تک‌لاین — ساخته‌شده با فیدهای آزاد خبری و هوش مصنوعی.',
+    head: jsonLd([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        url: SITE_URL,
+        inLanguage: 'fa',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${SITE_URL}archive/index.html`,
+          'query-input': 'required name=term',
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        itemListElement: items.map((it, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          url: it.link,
+          name: it.title,
+        })),
+      },
+    ]),
   });
 }
 
 function archivePage(day) {
-  const cards = day.items.map(card).join('\n');
   return layout({
-    title: `آرشیو ${faShort(new Date(day.date))} | تک‌لاین`,
-    description: 'آرشیو روزانه اخبار تکنولوژی.',
+    title: `آرشیو ${faShort(new Date(day.date))} | ${SITE_NAME}`,
+    description: `اخبار تکنولوژی ${faShort(new Date(day.date))} با خلاصه فارسی.`,
     prefix: '../',
+    canonical: `${SITE_URL}archive/${day.date}.html`,
+    ogImage: day.items.find((it) => it.image)?.image || '',
+    active: 'archive',
     content: `    <section class="hero small">
       <h1>آرشیو ${escapeHtml(faShort(new Date(day.date)))}</h1>
       <p class="lead"><a href="../index.html">بازگشت به صفحه امروز</a></p>
     </section>
 
     <section class="grid">
-${cards}
+${day.items.map((it) => card(it, '../')).join('\n')}
     </section>`,
-    footer: 'تک‌لاین — آرشیو روزانه.',
+    head: jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `آرشیو ${faShort(new Date(day.date))}`,
+      url: `${SITE_URL}archive/${day.date}.html`,
+      inLanguage: 'fa',
+    }),
   });
 }
 
@@ -369,9 +681,11 @@ function archiveIndex(days) {
     )
     .join('\n');
   return layout({
-    title: 'آرشیو | تک‌لاین',
+    title: `آرشیو اخبار | ${SITE_NAME}`,
     description: 'همه روزهای آرشیو اخبار تکنولوژی.',
     prefix: '../',
+    canonical: `${SITE_URL}archive/`,
+    active: 'archive',
     content: `    <section class="hero small">
       <h1>آرشیو</h1>
       <p class="lead">هر روز یک صفحه، هر صفحه چند خبر.</p>
@@ -379,9 +693,147 @@ function archiveIndex(days) {
     <ul class="daylist">
 ${rows}
     </ul>`,
-    footer: 'تک‌لاین — آرشیو روزانه.',
   });
 }
+
+function categoryPage(cat, days) {
+  const items = days.flatMap((d) => d.items).filter((it) => catOf(it).slug === cat.slug);
+  const cards = items.map((it) => card(it, '../')).join('\n');
+  return layout({
+    title: `اخبار ${cat.name} | ${SITE_NAME}`,
+    description: `${cat.desc} آخرین اخبار ${cat.name} با خلاصه فارسی.`,
+    prefix: '../',
+    canonical: `${SITE_URL}category/${cat.slug}.html`,
+    ogImage: items.find((it) => it.image)?.image || '',
+    active: cat.slug,
+    content: `    <section class="hero small">
+      <h1>اخبار ${escapeHtml(cat.name)}</h1>
+      <p class="lead">${escapeHtml(cat.desc)}</p>
+    </section>
+
+    ${
+      items.length
+        ? `    <section class="grid">
+${cards}
+    </section>`
+        : `    <p class="lead">هنوز خبری در این دسته ثبت نشده است.</p>`
+    }`,
+    head: jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `اخبار ${cat.name}`,
+      url: `${SITE_URL}category/${cat.slug}.html`,
+      inLanguage: 'fa',
+    }),
+  });
+}
+
+function rssFeed(days) {
+  const items = days
+    .flatMap((d) => d.items.slice(0, 5))
+    .slice(0, 30)
+    .map(
+      (item) => `    <item>
+      <title>${escapeHtml(item.title)}</title>
+      <link>${escapeHtml(item.link)}</link>
+      <guid isPermaLink="false">${escapeHtml(item.id)}</guid>
+      <pubDate>${new Date(item.published).toUTCString()}</pubDate>
+      <description>${escapeHtml(item.summary || '')}</description>
+      <category>${escapeHtml(catOf(item).name)}</category>
+      <source>${escapeHtml(item.source)}</source>
+    </item>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>${escapeHtml(SITE_NAME)}</title>
+    <link>${escapeHtml(SITE_URL)}</link>
+    <description>${escapeHtml(SITE_DESC)}</description>
+    <language>fa</language>
+${items}
+  </channel>
+</rss>
+`;
+}
+
+function sitemap(days) {
+  const urls = [
+    { loc: SITE_URL, pri: '1.0', freq: 'hourly' },
+    ...CATEGORIES.map((c) => ({
+      loc: `${SITE_URL}category/${c.slug}.html`,
+      pri: '0.8',
+      freq: 'daily',
+    })),
+    { loc: `${SITE_URL}archive/`, pri: '0.6', freq: 'daily' },
+    ...days.map((d) => ({ loc: `${SITE_URL}archive/${d.date}.html`, pri: '0.7', freq: 'weekly' })),
+  ];
+  const today = new Date().toISOString().slice(0, 10);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls
+  .map(
+    (u) =>
+      `  <url><loc>${escapeHtml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`,
+  )
+  .join('\n')}
+</urlset>
+`;
+}
+
+const APP_JS = `(function () {
+  var roots = document.querySelectorAll('[data-carousel]');
+  for (var r = 0; r < roots.length; r++) {
+    (function (root) {
+      var slides = root.querySelectorAll('.slide');
+      if (slides.length < 2) return;
+      var dotsWrap = root.querySelector('[data-dots]');
+      var index = 0;
+      var timer = null;
+      var dots = [];
+      for (var i = 0; i < slides.length; i++) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot';
+        b.setAttribute('aria-label', 'اسلاید ' + (i + 1));
+        b.dataset.go = String(i);
+        dotsWrap.appendChild(b);
+        dots.push(b);
+      }
+      function show(n) {
+        index = (n + slides.length) % slides.length;
+        for (var k = 0; k < slides.length; k++) {
+          slides[k].classList.toggle('is-active', k === index);
+          dots[k].classList.toggle('is-active', k === index);
+        }
+      }
+      function stop() {
+        if (timer) window.clearInterval(timer);
+        timer = null;
+      }
+      function play() {
+        stop();
+        timer = window.setInterval(function () { show(index + 1); }, 6000);
+      }
+      dotsWrap.addEventListener('click', function (e) {
+        var t = e.target.closest('.dot');
+        if (!t) return;
+        show(Number(t.dataset.go));
+        play();
+      });
+      root.querySelector('[data-prev]').addEventListener('click', function () { show(index - 1); play(); });
+      root.querySelector('[data-next]').addEventListener('click', function () { show(index + 1); play(); });
+      root.addEventListener('mouseenter', stop);
+      root.addEventListener('mouseleave', play);
+      root.addEventListener('touchstart', stop, { passive: true });
+      root.addEventListener('touchend', play, { passive: true });
+      show(0);
+      play();
+    })(roots[r]);
+  }
+})();
+`;
 
 /* ---------- main ---------- */
 
@@ -403,12 +855,20 @@ function pickBalanced(items) {
 
   const out = [];
   const lists = [...bySource.values()];
+  const used = new Map();
   let index = 0;
-  while (out.length < MAX_ITEMS && lists.some((l) => l.length > 0)) {
+  let added = true;
+  while (out.length < MAX_ITEMS && added) {
+    added = false;
     for (const list of lists) {
       if (out.length >= MAX_ITEMS) break;
       const next = list[index];
-      if (next) out.push(next);
+      if (!next) continue;
+      const count = used.get(next.source) || 0;
+      if (count >= 6) continue;
+      used.set(next.source, count + 1);
+      out.push(next);
+      added = true;
     }
     index += 1;
   }
@@ -417,6 +877,7 @@ function pickBalanced(items) {
 
 async function main() {
   await mkdir(path.join(PUBLIC, 'archive'), { recursive: true });
+  await mkdir(path.join(PUBLIC, 'category'), { recursive: true });
   await mkdir(DATA, { recursive: true });
 
   const seen = new Set(await readJson('seen.json', []));
@@ -452,15 +913,24 @@ async function main() {
 
   let history = await readJson('history.json', []);
   if (picked.length > 0) {
+    const oldToday = history.find((d) => d.date === today)?.items || [];
+    const pickedIds = new Set(picked.map((it) => it.id));
+    const merged = [...picked, ...oldToday.filter((it) => !pickedIds.has(it.id))].slice(0, 30);
     history = history.filter((d) => d.date !== today);
-    history.unshift({ date: today, items: picked });
+    history.unshift({ date: today, items: merged });
   } else {
     console.log('no new items today, keeping the existing page');
   }
   history = history.slice(0, KEEP_DAYS);
+  // Recompute categories while the text is still English. Persian text would
+  // not match the English keywords.
+  for (const day of history) {
+    for (const it of day.items) {
+      if (!it.translated || !it.category) it.category = categorize(it);
+    }
+  }
 
-  // Items that were saved before the AI key existed (or when the AI failed)
-  // still need a Persian title and summary.
+  // Items saved before the AI key existed (or when the AI failed) still need Persian text.
   const pending = [...picked];
   const freshIds = new Set(picked.map((it) => it.id));
   for (const day of history.slice(0, 3)) {
@@ -470,6 +940,7 @@ async function main() {
       pending.push(it);
     }
   }
+  await enrichImages(pending);
   const ai = await aiRewrite(pending, process.env.GEMINI_API_KEY);
   await writeFile(
     path.join(DATA, 'ai-status.json'),
@@ -484,39 +955,21 @@ async function main() {
     await writeFile(path.join(PUBLIC, 'archive', `${day.date}.html`), archivePage(day));
   }
   await writeFile(path.join(PUBLIC, 'archive', 'index.html'), archiveIndex(history));
+  for (const cat of CATEGORIES) {
+    await writeFile(path.join(PUBLIC, 'category', `${cat.slug}.html`), categoryPage(cat, history));
+  }
   await writeFile(path.join(PUBLIC, 'feed.xml'), rssFeed(history));
+  await writeFile(path.join(PUBLIC, 'sitemap.xml'), sitemap(history));
+  await writeFile(
+    path.join(PUBLIC, 'robots.txt'),
+    `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`,
+  );
+  await writeFile(path.join(PUBLIC, 'app.js'), APP_JS);
   await writeFile(path.join(PUBLIC, '.nojekyll'), '');
 
-  console.log(`done: ${picked.length} new items, ${pending.length} AI rewrites, ${history.length} days in archive`);
-}
-
-function rssFeed(days) {
-  const items = days
-    .flatMap((d) => d.items.slice(0, 5))
-    .slice(0, 30)
-    .map(
-      (item) => `    <item>
-      <title>${escapeHtml(item.title)}</title>
-      <link>${escapeHtml(item.link)}</link>
-      <guid isPermaLink="false">${escapeHtml(item.id)}</guid>
-      <pubDate>${new Date(item.published).toUTCString()}</pubDate>
-      <description>${escapeHtml(item.summary || '')}</description>
-      <source>${escapeHtml(item.source)}</source>
-    </item>`,
-    )
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
-  <channel>
-    <title>تک‌لاین</title>
-    <link>/</link>
-    <description>اخبار تکنولوژی هر روز</description>
-    <language>fa</language>
-${items}
-  </channel>
-</rss>
-`;
+  console.log(
+    `done: ${picked.length} new items, ${pending.length} AI rewrites, ${history.length} days`,
+  );
 }
 
 main().catch((err) => {

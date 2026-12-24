@@ -3,24 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>آرشیو | تک‌لاین</title>
+  <title>آرشیو اخبار | تک‌لاین</title>
   <meta name="description" content="همه روزهای آرشیو اخبار تکنولوژی.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="canonical" href="https://mriman00789.github.io/Itnews/archive/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="تک‌لاین">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:title" content="آرشیو اخبار | تک‌لاین">
+  <meta property="og:description" content="همه روزهای آرشیو اخبار تکنولوژی.">
+  <meta property="og:url" content="https://mriman00789.github.io/Itnews/archive/">
+  
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="آرشیو اخبار | تک‌لاین">
+  <meta name="twitter:description" content="همه روزهای آرشیو اخبار تکنولوژی.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="تک‌لاین" href="../feed.xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
+
 </head>
 <body>
   <header class="top">
-    <div class="wrap">
+    <div class="wrap bar">
       <a class="brand" href="../index.html">
-        <span class="dot"></span>
+        <span class="branddot"></span>
         تک‌لاین
       </a>
-      <nav>
-        <a href="../index.html">امروز</a>
-        <a href="../archive/index.html">آرشیو</a>
+      <nav class="cats" aria-label="دسته‌ها">
+        <a class="" href="../index.html">امروز</a>
+        <a class="" href="../category/ai.html">هوش مصنوعی</a>
+        <a class="" href="../category/mobile.html">موبایل</a>
+        <a class="" href="../category/hardware.html">سخت‌افزار</a>
+        <a class="" href="../category/software.html">نرم‌افزار</a>
+        <a class="" href="../category/computer.html">کامپیوتر</a>
+        <a class="" href="../category/other.html">فناوری</a>
+        <a class="on" href="../archive/index.html">آرشیو</a>
       </nav>
     </div>
   </header>
@@ -30,11 +51,12 @@
       <p class="lead">هر روز یک صفحه، هر صفحه چند خبر.</p>
     </section>
     <ul class="daylist">
-        <li><a href="2026-12-24.html">۳ دی ۱۴۰۵</a><span>14 خبر</span></li>
+        <li><a href="2026-12-24.html">۳ دی ۱۴۰۵</a><span>24 خبر</span></li>
     </ul>
   </main>
   <footer class="wrap">
-    <p>تک‌لاین — آرشیو روزانه.</p>
+    <p>تک‌لاین — اخبار فناوری با خلاصه فارسی. ساخته‌شده با فیدهای آزاد خبری و هوش مصنوعی.</p>
   </footer>
+  <script src="../app.js" defer></script>
 </body>
 </html>
