@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-24T14:13:55.724Z",
+  "checkedAt": "2026-12-24T15:14:52.810Z",
   "pending": 24,
-  "ok": false,
-  "error": "GEMINI_API_KEY is not set",
-  "model": "",
-  "count": 0
+  "ok": true,
+  "error": "",
+  "model": "gemini-flash-latest",
+  "count": 24
 }
