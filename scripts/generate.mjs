@@ -347,39 +347,77 @@ async function askAi(model, key, items) {
   return parsed;
 }
 
+// Google retires model names. Ask the API which text models still work.
+async function listModels(key) {
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
+      headers: { 'x-goog-api-key': key },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return (json.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((n) => /flash|pro/i.test(n) && !/embedding|image|tts|audio|live/i.test(n))
+      .sort((a, b) => {
+        const score = (n) => (/latest/i.test(n) ? 100 : 0) + (/flash/i.test(n) ? 50 : 0) + (parseFloat(n.match(/(\d+(?:\.\d+)?)/)?.[1] || '0'));
+        return score(b) - score(a);
+      });
+  } catch {
+    return [];
+  }
+}
+
 // Rewrites items to Persian. Tries several model names because free keys differ.
 async function aiRewrite(items, key) {
   if (!key) return { ok: false, error: 'GEMINI_API_KEY is not set', model: '', count: 0 };
   if (items.length === 0) return { ok: true, error: '', model: '', count: 0 };
 
+  const discovered = await listModels(key);
+  console.log(`AI: models found: ${discovered.slice(0, 5).join(', ') || 'none'}`);
   const models = [
     ...new Set(
-      [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash']
-        .filter(Boolean),
+      [
+        process.env.GEMINI_MODEL,
+        ...discovered.slice(0, 4),
+        'gemini-3.8-flash',
+        'gemini-flash-latest',
+        'gemini-2.5-flash',
+      ].filter(Boolean),
     ),
-  ];
+  ].slice(0, 6);
   let lastErr = '';
   for (const model of models) {
-    try {
-      const parsed = await askAi(model, key, items);
-      let count = 0;
-      for (const row of parsed) {
-        const item = items[row?.i];
-        if (!item) continue;
-        if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
-        if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
-          item.summary = row.summary_fa.trim();
-        if (typeof row.category === 'string' && CAT_BY_SLUG.has(row.category.trim()))
-          item.category = row.category.trim();
-        item.translated = true;
-        count += 1;
+    let total = 0;
+    let modelErr = '';
+    // Small batches keep the JSON answer complete.
+    for (let start = 0; start < items.length; start += 8) {
+      const chunk = items.slice(start, start + 8);
+      try {
+        const parsed = await askAi(model, key, chunk);
+        for (const row of parsed) {
+          const item = chunk[row?.i];
+          if (!item) continue;
+          if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
+          if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
+            item.summary = row.summary_fa.trim();
+          if (typeof row.category === 'string' && CAT_BY_SLUG.has(row.category.trim()))
+            item.category = row.category.trim();
+          item.translated = true;
+          total += 1;
+        }
+      } catch (err) {
+        modelErr = `${model}: ${err.message}`;
+        break;
       }
-      console.log(`AI: rewrote ${count} items with ${model}`);
-      return { ok: true, error: '', model, count };
-    } catch (err) {
-      lastErr = `${model}: ${err.message}`;
-      console.warn(`AI: ${lastErr}`);
     }
+    if (total > 0) {
+      console.log(`AI: rewrote ${total} items with ${model}`);
+      return { ok: !modelErr, error: modelErr.slice(0, 400), model, count: total };
+    }
+    lastErr = modelErr || `${model}: no answer`;
+    console.warn(`AI: ${lastErr}`);
   }
   return { ok: false, error: lastErr.slice(0, 400), model: '', count: 0 };
 }
