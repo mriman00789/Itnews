@@ -123,12 +123,13 @@ function parseFeed(xml, source) {
       tagText(entry, 'dc:date');
     const published = isoDate(rawDate) || new Date().toISOString();
 
-    let summary =
+    const rawSummary =
       tagText(entry, 'description') ||
       tagText(entry, 'summary') ||
       tagText(entry, 'content:encoded') ||
       tagText(entry, 'content');
-    summary = summary.slice(0, 320).trim();
+    // Some feeds (Google News) double-encode HTML. Clean twice.
+    const summary = text(text(rawSummary)).slice(0, 320).trim();
 
     let image = '';
     const media =
@@ -152,11 +153,7 @@ function parseFeed(xml, source) {
 
 /* ---------- AI ---------- */
 
-async function aiRewrite(items) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key || items.length === 0) return items;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-
+async function askAi(model, key, items) {
   const payload = items.map((it, i) => ({
     i,
     title: it.title,
@@ -173,39 +170,60 @@ async function aiRewrite(items) {
     JSON.stringify(payload),
   ].join('\n');
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
-        }),
-        signal: AbortSignal.timeout(90000),
-      },
-    );
-    if (!res.ok) throw new Error(`AI HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const json = await res.json();
-    const raw = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
-    const cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-    const parsed = JSON.parse(cleaned);
-    if (!Array.isArray(parsed)) throw new Error('AI answer is not a list');
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
+      }),
+      signal: AbortSignal.timeout(45000),
+    },
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
+  const json = await res.json();
+  const raw = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  const cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const parsed = JSON.parse(cleaned);
+  if (!Array.isArray(parsed)) throw new Error('AI answer is not a list');
+  return parsed;
+}
 
-    for (const row of parsed) {
-      const item = items[row?.i];
-      if (!item) continue;
-      if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
-      if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
-        item.summary = row.summary_fa.trim();
-      item.translated = true;
+// Rewrites items to Persian. Tries several model names because free keys differ.
+async function aiRewrite(items, key) {
+  if (!key) return { ok: false, error: 'GEMINI_API_KEY is not set', model: '', count: 0 };
+  if (items.length === 0) return { ok: true, error: '', model: '', count: 0 };
+
+  const models = [
+    ...new Set(
+      [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash']
+        .filter(Boolean),
+    ),
+  ];
+  let lastErr = '';
+  for (const model of models) {
+    try {
+      const parsed = await askAi(model, key, items);
+      let count = 0;
+      for (const row of parsed) {
+        const item = items[row?.i];
+        if (!item) continue;
+        if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
+        if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
+          item.summary = row.summary_fa.trim();
+        item.translated = true;
+        count += 1;
+      }
+      console.log(`AI: rewrote ${count} items with ${model}`);
+      return { ok: true, error: '', model, count };
+    } catch (err) {
+      lastErr = `${model}: ${err.message}`;
+      console.warn(`AI: ${lastErr}`);
     }
-    console.log(`AI: rewrote ${parsed.length} items with ${model}`);
-  } catch (err) {
-    console.warn(`AI: skipped (${err.message})`);
   }
-  return items;
+  return { ok: false, error: lastErr.slice(0, 400), model: '', count: 0 };
 }
 
 /* ---------- page rendering ---------- */
@@ -431,7 +449,6 @@ async function main() {
   });
 
   const picked = pickBalanced(fresh);
-  await aiRewrite(picked);
 
   let history = await readJson('history.json', []);
   if (picked.length > 0) {
@@ -441,6 +458,23 @@ async function main() {
     console.log('no new items today, keeping the existing page');
   }
   history = history.slice(0, KEEP_DAYS);
+
+  // Items that were saved before the AI key existed (or when the AI failed)
+  // still need a Persian title and summary.
+  const pending = [...picked];
+  const freshIds = new Set(picked.map((it) => it.id));
+  for (const day of history.slice(0, 3)) {
+    for (const it of day.items) {
+      if (pending.length >= 24) break;
+      if (it.translated || freshIds.has(it.id)) continue;
+      pending.push(it);
+    }
+  }
+  const ai = await aiRewrite(pending, process.env.GEMINI_API_KEY);
+  await writeFile(
+    path.join(DATA, 'ai-status.json'),
+    JSON.stringify({ checkedAt: new Date().toISOString(), pending: pending.length, ...ai }, null, 2),
+  );
 
   await writeFile(path.join(DATA, 'history.json'), JSON.stringify(history, null, 2));
   await writeFile(path.join(DATA, 'seen.json'), JSON.stringify([...newSeen].slice(-3000), null, 2));
@@ -453,7 +487,7 @@ async function main() {
   await writeFile(path.join(PUBLIC, 'feed.xml'), rssFeed(history));
   await writeFile(path.join(PUBLIC, '.nojekyll'), '');
 
-  console.log(`done: ${picked.length} new items, ${history.length} days in archive`);
+  console.log(`done: ${picked.length} new items, ${pending.length} AI rewrites, ${history.length} days in archive`);
 }
 
 function rssFeed(days) {
