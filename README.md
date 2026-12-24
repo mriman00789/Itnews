@@ -15,7 +15,7 @@
 
 ## راه‌اندازی (۵ دقیقه)
 
-1. در GitHub یک حساب بسازید و یک مخزن (Repository) عمومی به نام مثلاً `techline` بسازید.
+1. مخزن ساخته شده است: `github.com/mriman00789/Itnews` (عمومی).
 2. این پروژه را در آن مخزن بگذارید (فایل‌ها را آپلود کنید یا push کنید).
 3. در مخزن به **Settings → Pages → Build and deployment → Source** بروید و **GitHub Actions** را انتخاب کنید.
 4. در **Settings → Actions → General** مطمئن شوید Workflow permissions روی **Read and write** است.
@@ -25,7 +25,7 @@
 بعد از چند دقیقه سایت شما اینجا بالا می‌آید:
 
 ```
-https://USERNAME.github.io/techline/
+https://mriman00789.github.io/Itnews/
 ```
 
 از این به بعد هر روز ساعت ۶:۳۰ UTC (حدود ۱۰ صبح تهران) خودکار اجرا می‌شود.
