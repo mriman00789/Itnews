@@ -1,0 +1,11 @@
+{
+  "name": "techline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily Persian tech news site, built by a scheduled job.",
+  "scripts": {
+    "build": "node scripts/generate.mjs",
+    "serve": "node scripts/serve.mjs"
+  }
+}
