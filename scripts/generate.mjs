@@ -22,6 +22,14 @@ const SITE_URL = (process.env.SITE_URL || 'https://mriman00789.github.io/Itnews/
 );
 const SITE_NAME = 'تک‌لاین';
 const SITE_DESC = 'خلاصه فارسی اخبار تکنولوژی جهان: هوش مصنوعی، موبایل، کامپیوتر، نرم‌افزار و سخت‌افزار. هر روز به‌روز می‌شود.';
+const CONTACT_URL = 'https://github.com/mriman00789/Itnews/issues';
+
+// Ads and search-console keys come from repository secrets. Without them the
+// site works as before, with no ad code and no empty boxes.
+const ADS_CLIENT = (process.env.ADSENSE_CLIENT || '').trim();
+const ADS_SLOT = (process.env.ADSENSE_SLOT || '').trim();
+const HAS_ADS = /^ca-pub-\d+$/.test(ADS_CLIENT) && /^\d+$/.test(ADS_SLOT);
+const VERIFY_TAG = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
 
 const FEEDS = [
   { name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml' },
@@ -524,6 +532,25 @@ function jsonLd(data) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 
+// One ad box. It stays empty until the ad account keys are set.
+function adSlot(extraClass = '') {
+  if (!HAS_ADS) return '';
+  return `    <aside class="ad${extraClass ? ` ${extraClass}` : ''}" aria-label="تبلیغ">
+      <span class="ad-label">تبلیغ</span>
+      <ins class="adsbygoogle" style="display:block" data-ad-client="${escapeHtml(ADS_CLIENT)}" data-ad-slot="${escapeHtml(ADS_SLOT)}" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </aside>`;
+}
+
+const siteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: `${SITE_URL}favicon.svg`,
+  sameAs: ['https://github.com/mriman00789/Itnews'],
+};
+
 function layout({
   title,
   description,
@@ -533,6 +560,7 @@ function layout({
   ogImage = '',
   head = '',
   active = '',
+  ogType = 'website',
 }) {
   const navItems = [
     ['index.html', 'امروز', 'home'],
@@ -549,7 +577,7 @@ function layout({
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0b0d12">
   ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ''}
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="${ogType}">
   <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:title" content="${escapeHtml(title)}">
@@ -565,6 +593,7 @@ function layout({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${prefix}style.css">
+${VERIFY_TAG ? `  <meta name="google-site-verification" content="${escapeHtml(VERIFY_TAG)}">\n` : ''}${HAS_ADS ? `  <meta name="google-adsense-account" content="${escapeHtml(ADS_CLIENT)}">\n  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADS_CLIENT)}" crossorigin="anonymous"></script>\n` : ''}${jsonLd(siteLd)}
 ${head}
 </head>
 <body>
@@ -589,6 +618,12 @@ ${content}
   </main>
   <footer class="wrap">
     <p>${escapeHtml(SITE_NAME)} — اخبار فناوری با خلاصه فارسی. ساخته‌شده با فیدهای آزاد خبری و هوش مصنوعی.</p>
+    <p class="footlinks">
+      <a href="${prefix}about.html">درباره ما</a> ·
+      <a href="${prefix}privacy.html">حریم خصوصی</a> ·
+      <a href="${prefix}feed.xml">خوراک RSS</a> ·
+      <a href="${escapeHtml(CONTACT_URL)}" target="_blank" rel="noopener">تماس با ما</a>
+    </p>
   </footer>
   <script src="${prefix}app.js" defer></script>
 </body>
@@ -641,6 +676,8 @@ ${list.map((it) => card(it)).join('\n')}
 
 ${carousel(top)}
 
+${adSlot()}
+
     <section class="latest">
       <div class="strip-head">
         <h2>تازه‌ترین خبرها</h2>
@@ -652,6 +689,8 @@ ${items.map((it) => card(it)).join('\n')}
     </section>
 
 ${strip}
+
+${adSlot()}
 
     <section class="cats-links">
       <h2>دسته‌بندی‌ها</h2>
@@ -779,6 +818,8 @@ function categoryPage(cat, days) {
       <p class="lead">${escapeHtml(cat.desc)}</p>
     </section>
 
+${adSlot()}
+
     ${
       items.length
         ? `    <section class="grid">
@@ -810,6 +851,7 @@ function newsPage(item) {
     canonical: url,
     ogImage: item.image || '',
     active: cat.slug,
+    ogType: 'article',
     content: `    <article class="news">
       <nav class="crumbs" aria-label="مسیر">
         <a href="../index.html">امروز</a> ‹
@@ -819,6 +861,7 @@ function newsPage(item) {
       <p class="date">${escapeHtml(faShort(new Date(item.published)))} · ${escapeHtml(source)}</p>
       ${item.image ? `<figure class="news-figure"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" referrerpolicy="no-referrer"></figure>` : ''}
       <p class="news-lead">${escapeHtml(item.summary || '')}</p>
+${adSlot()}
       <p class="news-note">این صفحه خلاصه فارسی خبر است. متن کامل در سایت منبع منتشر شده است.</p>
       <p><a class="origin" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer nofollow">خواندن اصل خبر در ${escapeHtml(source)} ↗</a></p>
       <p class="news-more">
@@ -826,18 +869,87 @@ function newsPage(item) {
         <a href="../index.html">بازگشت به صفحه امروز</a>
       </p>
     </article>`,
-    head: jsonLd({
-      '@context': 'https://schema.org',
-      '@type': 'NewsArticle',
-      headline: item.title,
-      description,
-      url,
-      inLanguage: 'fa',
-      datePublished: item.published,
-      ...(item.image ? { image: [item.image] } : {}),
-      isBasedOn: item.link,
-      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
-    }),
+    head: [
+      `<meta property="article:published_time" content="${escapeHtml(item.published || '')}">`,
+      `<meta property="article:section" content="${escapeHtml(cat.name)}">`,
+      `<meta name="author" content="${escapeHtml(SITE_NAME)}">`,
+      jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'NewsArticle',
+        headline: item.title,
+        description,
+        url,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        inLanguage: 'fa',
+        datePublished: item.published,
+        dateModified: item.published,
+        articleSection: cat.name,
+        ...(item.image ? { image: [item.image] } : {}),
+        isBasedOn: item.link,
+        author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+        publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+      }),
+      jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'امروز', item: SITE_URL },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: cat.name,
+            item: `${SITE_URL}category/${cat.slug}.html`,
+          },
+          { '@type': 'ListItem', position: 3, name: item.title, item: url },
+        ],
+      }),
+    ].join('\n'),
+  });
+}
+
+// Ad networks ask for these two pages before they approve a site.
+function aboutPage() {
+  return layout({
+    title: `درباره ما | ${SITE_NAME}`,
+    description: `درباره ${SITE_NAME}: خبرهای فناوری جهان با عنوان و خلاصه فارسی، هر روز.`,
+    prefix: '',
+    canonical: `${SITE_URL}about.html`,
+    content: `    <section class="news">
+      <nav class="crumbs" aria-label="مسیر"><a href="index.html">امروز</a> ‹ درباره ما</nav>
+      <h1>درباره ${escapeHtml(SITE_NAME)}</h1>
+      <p class="news-lead">${escapeHtml(SITE_NAME)} خبرهای مهم فناوری جهان را هر روز جمع می‌کند و با عنوان و خلاصه کوتاه فارسی منتشر می‌کند.</p>
+      <h2>چه چیزی منتشر می‌کنیم؟</h2>
+      <p>خبرهای هوش مصنوعی، موبایل، کامپیوتر، نرم‌افزار و سخت‌افزار. هر خبر یک صفحه دارد: عکس، خلاصه فارسی و لینک متن کامل در سایت منبع.</p>
+      <h2>منبع خبرها کجاست؟</h2>
+      <p>خبرها از فیدهای آزاد خبری گرفته می‌شوند و متن کامل در سایت اصلی منتشر شده است. ما فقط خلاصه فارسی می‌نویسیم و همیشه به منبع لینک می‌دهیم.</p>
+      <h2>تماس با ما</h2>
+      <p>برای گزارش خطا، پیشنهاد یا همکاری، <a href="${escapeHtml(CONTACT_URL)}" target="_blank" rel="noopener">این صفحه</a> را باز کنید.</p>
+      <p class="news-more"><a href="index.html">بازگشت به صفحه امروز</a> · <a href="privacy.html">حریم خصوصی</a></p>
+    </section>`,
+  });
+}
+
+function privacyPage() {
+  return layout({
+    title: `حریم خصوصی | ${SITE_NAME}`,
+    description: `سیاست حریم خصوصی ${SITE_NAME}: کوکی‌ها، تبلیغات و اطلاعات بازدیدکننده.`,
+    prefix: '',
+    canonical: `${SITE_URL}privacy.html`,
+    content: `    <section class="news">
+      <nav class="crumbs" aria-label="مسیر"><a href="index.html">امروز</a> ‹ حریم خصوصی</nav>
+      <h1>حریم خصوصی</h1>
+      <p class="news-note">آخرین به‌روزرسانی: ${escapeHtml(faShort(new Date()))}</p>
+      <h2>چه اطلاعاتی جمع می‌کنیم؟</h2>
+      <p>این سایت حساب کاربری ندارد و فرم ثبت‌نام ندارد. ما نام و ایمیل شما را نمی‌گیریم.</p>
+      <h2>کوکی‌ها و تبلیغات</h2>
+      <p>برای نمایش تبلیغ، از سرویس‌های تبلیغاتی مثل گوگل ادسنس استفاده می‌کنیم. این سرویس‌ها ممکن است کوکی بگذارند و بر اساس بازدیدهای شما تبلیغ نشان دهند. اگر نمی‌خواهید، کوکی‌ها را در تنظیمات مرورگر خود ببندید.</p>
+      <p>سرویس تبلیغاتی گوگل ممکن است از کوکی DoubleClick برای نمایش تبلیغ مرتبط استفاده کند. جزئیات در <a href="https://policies.google.com/technologies/ads?hl=fa" target="_blank" rel="noopener nofollow">سیاست تبلیغات گوگل</a> آمده است.</p>
+      <h2>فونت و عکس</h2>
+      <p>فونت از گوگل فونت و بعضی عکس‌ها از سایت منبع خبر بارگذاری می‌شوند. این سرویس‌ها آدرس IP شما را می‌بینند.</p>
+      <h2>لینک سایت‌های دیگر</h2>
+      <p>هر خبر به سایت منبع لینک دارد. حریم خصوصی آن سایت‌ها مربوط به خودشان است.</p>
+      <p class="news-more"><a href="about.html">درباره ما</a> · <a href="index.html">بازگشت به صفحه امروز</a></p>
+    </section>`,
   });
 }
 
@@ -880,6 +992,8 @@ function sitemap(days) {
       freq: 'daily',
     })),
     { loc: `${SITE_URL}archive/`, pri: '0.6', freq: 'daily' },
+    { loc: `${SITE_URL}about.html`, pri: '0.3', freq: 'yearly' },
+    { loc: `${SITE_URL}privacy.html`, pri: '0.3', freq: 'yearly' },
     ...days.map((d) => ({ loc: `${SITE_URL}archive/${d.date}.html`, pri: '0.7', freq: 'weekly' })),
     ...days.flatMap((d) =>
       d.items.map((it) => ({
@@ -1112,8 +1226,17 @@ async function main() {
     path.join(PUBLIC, 'robots.txt'),
     `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`,
   );
+  await writeFile(path.join(PUBLIC, 'about.html'), aboutPage());
+  await writeFile(path.join(PUBLIC, 'privacy.html'), privacyPage());
   await writeFile(path.join(PUBLIC, 'app.js'), APP_JS);
   await writeFile(path.join(PUBLIC, '.nojekyll'), '');
+  // ads.txt tells ad buyers that this site may sell ads. It needs the account key.
+  if (HAS_ADS) {
+    await writeFile(
+      path.join(PUBLIC, 'ads.txt'),
+      `google.com, ${ADS_CLIENT.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0\n`,
+    );
+  }
 
   console.log(
     `done: ${picked.length} new items, ${pending.length} AI rewrites, ${history.length} days`,

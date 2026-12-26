@@ -398,7 +398,33 @@ img { display: block; max-width: 100%; }
 .news-more { margin: 26px 0 0; color: var(--muted); }
 .news-more a { color: var(--brand-2); }
 
+/* ---------- ad ---------- */
+
+.ad {
+  margin: 26px 0;
+  padding: 10px;
+  border: 1px dashed #2c3350;
+  border-radius: 14px;
+  background: rgba(17, 20, 28, 0.6);
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ad-label {
+  color: #7d859c;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+
+.news .ad { margin: 20px 0; }
+
 /* ---------- footer ---------- */
+
+.footlinks { margin: 8px 0 0; font-size: 0.85rem; }
+.footlinks a { color: var(--muted); }
+.footlinks a:hover { color: var(--brand-2); }
 
 footer {
   margin-top: 46px;

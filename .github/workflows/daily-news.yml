@@ -24,6 +24,9 @@ jobs:
       - name: Generate the site
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ADSENSE_CLIENT: ${{ secrets.ADSENSE_CLIENT }}
+          ADSENSE_SLOT: ${{ secrets.ADSENSE_SLOT }}
+          GOOGLE_SITE_VERIFICATION: ${{ secrets.GOOGLE_SITE_VERIFICATION }}
         run: node scripts/generate.mjs
 
       - name: Save new articles
