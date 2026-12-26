@@ -137,6 +137,8 @@ function text(raw = '') {
   return decodeEntities(s);
 }
 
+const hasFa = (s = '') => /[\u0600-\u06FF]/.test(s);
+
 function escapeHtml(s = '') {
   return s
     .replace(/&/g, '&amp;')
@@ -387,29 +389,46 @@ async function aiRewrite(items, key) {
       ].filter(Boolean),
     ),
   ].slice(0, 6);
+  // A batch can fail on a long answer. Split it until the pieces work, so one
+  // bad batch never leaves the rest of the news in English.
+  async function translateChunk(model, chunk) {
+    try {
+      const parsed = await askAi(model, key, chunk);
+      let got = 0;
+      for (const row of parsed) {
+        const item = chunk[row?.i];
+        if (!item) continue;
+        if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
+        if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
+          item.summary = row.summary_fa.trim();
+        if (typeof row.category === 'string' && CAT_BY_SLUG.has(row.category.trim()))
+          item.category = row.category.trim();
+        item.translated = true;
+        got += 1;
+      }
+      return got;
+    } catch (err) {
+      if (chunk.length <= 1) throw err;
+      const mid = Math.ceil(chunk.length / 2);
+      const a = await translateChunk(model, chunk.slice(0, mid));
+      const b = await translateChunk(model, chunk.slice(mid));
+      return a + b;
+    }
+  }
+
   let lastErr = '';
   for (const model of models) {
     let total = 0;
     let modelErr = '';
     // Small batches keep the JSON answer complete.
     for (let start = 0; start < items.length; start += 8) {
-      const chunk = items.slice(start, start + 8);
+      const chunk = items.slice(start, start + 8).filter((it) => !it.translated);
+      if (!chunk.length) continue;
       try {
-        const parsed = await askAi(model, key, chunk);
-        for (const row of parsed) {
-          const item = chunk[row?.i];
-          if (!item) continue;
-          if (typeof row.title_fa === 'string' && row.title_fa.trim()) item.title = row.title_fa.trim();
-          if (typeof row.summary_fa === 'string' && row.summary_fa.trim())
-            item.summary = row.summary_fa.trim();
-          if (typeof row.category === 'string' && CAT_BY_SLUG.has(row.category.trim()))
-            item.category = row.category.trim();
-          item.translated = true;
-          total += 1;
-        }
+        total += await translateChunk(model, chunk);
       } catch (err) {
         modelErr = `${model}: ${err.message}`;
-        break;
+        console.warn(`AI: ${model} batch at ${start}: ${err.message}`);
       }
     }
     if (total > 0) {
@@ -971,9 +990,9 @@ async function main() {
   // Items saved before the AI key existed (or when the AI failed) still need Persian text.
   const pending = [...picked];
   const freshIds = new Set(picked.map((it) => it.id));
-  for (const day of history.slice(0, 3)) {
+  for (const day of history) {
     for (const it of day.items) {
-      if (pending.length >= 24) break;
+      if (pending.length >= 40) break;
       if (it.translated || freshIds.has(it.id)) continue;
       pending.push(it);
     }
@@ -988,16 +1007,26 @@ async function main() {
   await writeFile(path.join(DATA, 'history.json'), JSON.stringify(history, null, 2));
   await writeFile(path.join(DATA, 'seen.json'), JSON.stringify([...newSeen].slice(-3000), null, 2));
 
-  await writeFile(path.join(PUBLIC, 'index.html'), homePage(history));
-  for (const day of history) {
+  // Never show an English card: keep untranslated news in the data and try
+  // again tomorrow. If the AI did not work at all, keep the old page as it is.
+  let days = history;
+  if (ai.count > 0) {
+    const faDays = history
+      .map((day) => ({ ...day, items: day.items.filter((it) => it.translated || hasFa(it.title)) }))
+      .filter((day) => day.items.length > 0);
+    if (faDays.length) days = faDays;
+  }
+
+  await writeFile(path.join(PUBLIC, 'index.html'), homePage(days));
+  for (const day of days) {
     await writeFile(path.join(PUBLIC, 'archive', `${day.date}.html`), archivePage(day));
   }
-  await writeFile(path.join(PUBLIC, 'archive', 'index.html'), archiveIndex(history));
+  await writeFile(path.join(PUBLIC, 'archive', 'index.html'), archiveIndex(days));
   for (const cat of CATEGORIES) {
-    await writeFile(path.join(PUBLIC, 'category', `${cat.slug}.html`), categoryPage(cat, history));
+    await writeFile(path.join(PUBLIC, 'category', `${cat.slug}.html`), categoryPage(cat, days));
   }
-  await writeFile(path.join(PUBLIC, 'feed.xml'), rssFeed(history));
-  await writeFile(path.join(PUBLIC, 'sitemap.xml'), sitemap(history));
+  await writeFile(path.join(PUBLIC, 'feed.xml'), rssFeed(days));
+  await writeFile(path.join(PUBLIC, 'sitemap.xml'), sitemap(days));
   await writeFile(
     path.join(PUBLIC, 'robots.txt'),
     `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`,
