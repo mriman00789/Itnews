@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-26T06:37:18.991Z",
-  "pending": 27,
+  "checkedAt": "2026-12-26T07:27:15.775Z",
+  "pending": 2,
   "ok": true,
   "error": "",
   "model": "gemini-flash-lite-latest",
-  "count": 27
+  "count": 2
 }
