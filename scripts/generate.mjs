@@ -2,7 +2,8 @@
 // Reads RSS feeds, writes a static Persian site into public/.
 // Optional AI: set GEMINI_API_KEY to get Persian titles and summaries.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -469,25 +470,35 @@ function thumb(item) {
   return `<div class="ph" aria-hidden="true">${escapeHtml(initial)}</div>`;
 }
 
+// A stable file name for each news item, so links do not change between runs.
+const slugOf = (item) =>
+  createHash('sha1')
+    .update(item.id || item.link || item.title || '')
+    .digest('hex')
+    .slice(0, 10);
+
+const pageOf = (item, prefix = '') => `${prefix}news/${item.slug || slugOf(item)}.html`;
+
 function card(item, prefix = '') {
   const cat = catOf(item);
+  const href = escapeHtml(pageOf(item, prefix));
   return `      <article class="card">
-        <a class="thumb" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${thumb(item)}</a>
+        <a class="thumb" href="${href}">${thumb(item)}</a>
         <div class="body">
           <div class="meta">
             <a class="badge c-${cat.slug}" href="${prefix}category/${cat.slug}.html">${escapeHtml(cat.name)}</a>
             <span class="source">${escapeHtml(item.publisher || item.source)}</span>
           </div>
-          <h2><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a></h2>
+          <h2><a href="${href}">${escapeHtml(item.title)}</a></h2>
           <p>${escapeHtml(item.summary || '')}</p>
-          <a class="read" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">خواندن اصل خبر ↗</a>
+          <a class="read" href="${href}">خواندن خبر</a>
         </div>
       </article>`;
 }
 
 function slide(item, index) {
   const cat = catOf(item);
-  return `        <a class="slide${index === 0 ? ' is-active' : ''}" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">
+  return `        <a class="slide${index === 0 ? ' is-active' : ''}" href="${escapeHtml(pageOf(item))}">
           ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" referrerpolicy="no-referrer">` : `<span class="ph big" aria-hidden="true">${escapeHtml((item.source || '?').charAt(0))}</span>`}
           <span class="slide-body">
             <span class="badge c-${cat.slug}">${escapeHtml(cat.name)}</span>
@@ -785,6 +796,51 @@ ${cards}
   });
 }
 
+// One Persian page per news item: summary and picture here, source link at the end.
+function newsPage(item) {
+  const cat = catOf(item);
+  const source = item.publisher || item.source;
+  const day = String(item.published || '').slice(0, 10);
+  const url = `${SITE_URL}news/${item.slug || slugOf(item)}.html`;
+  const description = (item.summary || item.title).slice(0, 200);
+  return layout({
+    title: `${item.title} | ${SITE_NAME}`,
+    description,
+    prefix: '../',
+    canonical: url,
+    ogImage: item.image || '',
+    active: cat.slug,
+    content: `    <article class="news">
+      <nav class="crumbs" aria-label="مسیر">
+        <a href="../index.html">امروز</a> ‹
+        <a href="../category/${cat.slug}.html">${escapeHtml(cat.name)}</a>
+      </nav>
+      <h1>${escapeHtml(item.title)}</h1>
+      <p class="date">${escapeHtml(faShort(new Date(item.published)))} · ${escapeHtml(source)}</p>
+      ${item.image ? `<figure class="news-figure"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" referrerpolicy="no-referrer"></figure>` : ''}
+      <p class="news-lead">${escapeHtml(item.summary || '')}</p>
+      <p class="news-note">این صفحه خلاصه فارسی خبر است. متن کامل در سایت منبع منتشر شده است.</p>
+      <p><a class="origin" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer nofollow">خواندن اصل خبر در ${escapeHtml(source)} ↗</a></p>
+      <p class="news-more">
+        <a href="../archive/${escapeHtml(day)}.html">همه خبرهای این روز</a> ·
+        <a href="../index.html">بازگشت به صفحه امروز</a>
+      </p>
+    </article>`,
+    head: jsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'NewsArticle',
+      headline: item.title,
+      description,
+      url,
+      inLanguage: 'fa',
+      datePublished: item.published,
+      ...(item.image ? { image: [item.image] } : {}),
+      isBasedOn: item.link,
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    }),
+  });
+}
+
 function rssFeed(days) {
   const items = days
     .flatMap((d) => d.items.slice(0, 5))
@@ -792,7 +848,7 @@ function rssFeed(days) {
     .map(
       (item) => `    <item>
       <title>${escapeHtml(item.title)}</title>
-      <link>${escapeHtml(item.link)}</link>
+      <link>${escapeHtml(`${SITE_URL}news/${item.slug || slugOf(item)}.html`)}</link>
       <guid isPermaLink="false">${escapeHtml(item.id)}</guid>
       <pubDate>${new Date(item.published).toUTCString()}</pubDate>
       <description>${escapeHtml(item.summary || '')}</description>
@@ -825,6 +881,13 @@ function sitemap(days) {
     })),
     { loc: `${SITE_URL}archive/`, pri: '0.6', freq: 'daily' },
     ...days.map((d) => ({ loc: `${SITE_URL}archive/${d.date}.html`, pri: '0.7', freq: 'weekly' })),
+    ...days.flatMap((d) =>
+      d.items.map((it) => ({
+        loc: `${SITE_URL}news/${it.slug || slugOf(it)}.html`,
+        pri: '0.6',
+        freq: 'monthly',
+      })),
+    ),
   ];
   const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -935,6 +998,7 @@ function pickBalanced(items) {
 async function main() {
   await mkdir(path.join(PUBLIC, 'archive'), { recursive: true });
   await mkdir(path.join(PUBLIC, 'category'), { recursive: true });
+  await mkdir(path.join(PUBLIC, 'news'), { recursive: true });
   await mkdir(DATA, { recursive: true });
 
   const seen = new Set(await readJson('seen.json', []));
@@ -984,6 +1048,7 @@ async function main() {
   for (const day of history) {
     for (const it of day.items) {
       if (!it.translated || !it.category) it.category = categorize(it);
+      it.slug = slugOf(it);
     }
   }
 
@@ -1024,6 +1089,22 @@ async function main() {
   await writeFile(path.join(PUBLIC, 'archive', 'index.html'), archiveIndex(days));
   for (const cat of CATEGORIES) {
     await writeFile(path.join(PUBLIC, 'category', `${cat.slug}.html`), categoryPage(cat, days));
+  }
+  const used = new Set();
+  for (const day of days) {
+    for (const it of day.items) {
+      const name = `${it.slug || slugOf(it)}.html`;
+      used.add(name);
+      await writeFile(path.join(PUBLIC, 'news', name), newsPage(it));
+    }
+  }
+  // Remove pages of news that dropped off the site.
+  try {
+    for (const name of await readdir(path.join(PUBLIC, 'news'))) {
+      if (name.endsWith('.html') && !used.has(name)) await unlink(path.join(PUBLIC, 'news', name));
+    }
+  } catch {
+    /* nothing to clean */
   }
   await writeFile(path.join(PUBLIC, 'feed.xml'), rssFeed(days));
   await writeFile(path.join(PUBLIC, 'sitemap.xml'), sitemap(days));
