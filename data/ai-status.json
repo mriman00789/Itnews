@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-30T14:44:11.273Z",
+  "checkedAt": "2026-12-31T14:51:21.988Z",
   "pending": 24,
-  "ok": true,
-  "error": "",
-  "model": "gemini-flash-lite-latest",
-  "count": 24
+  "ok": false,
+  "error": "gemini-flash-latest: HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later",
+  "model": "gemini-flash-latest",
+  "count": 16
 }

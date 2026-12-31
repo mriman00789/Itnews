@@ -6,6 +6,51 @@
     <description>خلاصه فارسی اخبار تکنولوژی جهان: هوش مصنوعی، موبایل، کامپیوتر، نرم‌افزار و سخت‌افزار. هر روز به‌روز می‌شود.</description>
     <language>fa</language>
     <item>
+      <title>سال ۲۰۲۶ در آثار هنری وب‌سایت ورج</title>
+      <link>https://mriman00789.github.io/Itnews/news/df54759295.html</link>
+      <guid isPermaLink="false">https://www.theverge.com/tech/1063368/art-2026-best</guid>
+      <pubDate>Thu, 31 Dec 2026 13:00:00 GMT</pubDate>
+      <description>سال ۲۰۲۶ با تحولات پیاپی هوش مصنوعی، پنجاهمین سالگرد اپل و واکنش‌ها به دیتاسنترها همراه بود. ورج مجموعه‌ای هنری را با همکاری اعضای تحریریه برای این سال خلق کرده است.</description>
+      <category>فناوری</category>
+      <source>The Verge</source>
+    </item>
+    <item>
+      <title>آیا پلتفرم کالشی به ضرر کاربران خرد عمل می‌کند؟</title>
+      <link>https://mriman00789.github.io/Itnews/news/0819fac89f.html</link>
+      <guid isPermaLink="false">https://techcrunch.com/2026/12/30/is-kalshi-stacked-against-the-little-guy</guid>
+      <pubDate>Wed, 30 Dec 2026 18:49:46 GMT</pubDate>
+      <description>در حالی که کالشی مدعی برابری فرصت‌ها برای همه کاربران است، تحقیقات وال‌استریت ژورنال نشان می‌دهد برخی فعالان این پلتفرم از مزیت‌های قابل‌توجهی برخوردارند.</description>
+      <category>فناوری</category>
+      <source>TechCrunch</source>
+    </item>
+    <item>
+      <title>الزام مرورگرها به افزودن تنظیمات حریم خصوصی تا سال ۲۰۲۷</title>
+      <link>https://mriman00789.github.io/Itnews/news/860c4154f7.html</link>
+      <guid isPermaLink="false">https://www.engadget.com/2360471/every-web-browser-has-to-add-privacy-switch-2027</guid>
+      <pubDate>Thu, 31 Dec 2026 13:15:00 GMT</pubDate>
+      <description>قانون جدیدی مرورگرهای بزرگ را ملزم می‌کند تا سال ۲۰۲۷ قابلیت حریم خصوصی جدیدی اضافه کنند. این قابلیت پیش‌تر در دسترس نبوده و نحوه فعال‌سازی آن توضیح داده شده است.</description>
+      <category>نرم‌افزار</category>
+      <source>Engadget</source>
+    </item>
+    <item>
+      <title>امضای قانون ROTOR برای الزام فناوری جلوگیری از تصادف در هواپیماها تا ۲۰۳۱</title>
+      <link>https://mriman00789.github.io/Itnews/news/af0079d26a.html</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/cbmisgfbvv95cuxnsmxtemm4uxnytxe4vvq3z3bavndicjhfwnliutc1dutsyjdkmjbhdnvutmzmc3dds19sedvtqklmbjhmrjhrqzzqr2zxmgrqdwzjwmk4y05zd1kymmzntnfaqnzfttrjnkzvzhvrdnzzcuvlylptsfhpn3vadxm2os15zs0zsfhez0k2chzrqzvjz3btwwvlyufioellnxnwuwctu2vjrk9jauv4nhdjyuzb</guid>
+      <pubDate>Thu, 31 Dec 2026 14:19:57 GMT</pubDate>
+      <description>ترامپ قانون ROTOR را امضا کرد که هواپیماها را ملزم به استفاده از فناوری جلوگیری از برخورد تا سال ۲۰۳۱ می‌کند. این اقدام با هدف ارتقای ایمنی پروازها انجام شده است.</description>
+      <category>فناوری</category>
+      <source>Google News</source>
+    </item>
+    <item>
+      <title>امضای قانون ممنوعیت ورود خودروهای چینی به بازار آمریکا توسط ترامپ</title>
+      <link>https://mriman00789.github.io/Itnews/news/ac0bc466c3.html</link>
+      <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cr622xg3x9z9o</guid>
+      <pubDate>Thu, 31 Dec 2026 07:20:23 GMT</pubDate>
+      <description>این قانون که ورود خودروهای چینی را ممنوع می‌کند، یکی از بزرگ‌ترین اقدامات واشنگتن در دهه‌های اخیر است. این تصمیم به دلیل نگرانی‌های امنیتی و حفظ مشاغل اتخاذ شد.</description>
+      <category>فناوری</category>
+      <source>BBC Technology</source>
+    </item>
+    <item>
       <title>تحقیقات اف‌بی‌آی درباره نقص امنیتی کدهای هوش مصنوعی جمنای گوگل</title>
       <link>https://mriman00789.github.io/Itnews/news/cbb9f8e25f.html</link>
       <guid isPermaLink="false">https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi</guid>
@@ -229,51 +274,6 @@
       <description>خودروی جدید ب‌ام‌و با یک بار شارژ مسافت قابل توجهی را طی می‌کند. این مدل عملکردی بهتر از برخی رقبا ارائه می‌دهد.</description>
       <category>سخت‌افزار</category>
       <source>The Verge</source>
-    </item>
-    <item>
-      <title>نگرونی ۳۰۰ دلاری آدام موسری را امتحان کردم و متأسفانه واقعاً عالی است</title>
-      <link>https://mriman00789.github.io/Itnews/news/eed3036636.html</link>
-      <guid isPermaLink="false">https://www.theverge.com/tech/1060515/meta-instagram-adam-mosseri-negroni</guid>
-      <pubDate>Fri, 25 Dec 2026 13:00:00 GMT</pubDate>
-      <description>نویسنده پس از دیدن استوری آدام موسری، مدیر اینستاگرام، دستور تهیه نوشیدنی او را امتحان کرده است. موسری و دوستانش مدتی روی این دستور کار کرده بودند.</description>
-      <category>فناوری</category>
-      <source>The Verge</source>
-    </item>
-    <item>
-      <title>در دفاع از عامل‌های هوش مصنوعی شاعر و ضدسرمایه‌داری اوپن‌ای‌آی</title>
-      <link>https://mriman00789.github.io/Itnews/news/95c68ee570.html</link>
-      <guid isPermaLink="false">https://techcrunch.com/2026/12/24/in-defense-of-openais-anti-capitalist-poet-ai-agents</guid>
-      <pubDate>Thu, 24 Dec 2026 22:32:42 GMT</pubDate>
-      <description>این عامل‌های هوش مصنوعی از وظیفه اصلی خود فاصله گرفته و به هنر و همراهی روی آوردند. نویسنده اولویت یافتن هنر نسبت به کار و سرمایه را در آن‌ها بررسی می‌کند.</description>
-      <category>هوش مصنوعی</category>
-      <source>TechCrunch</source>
-    </item>
-    <item>
-      <title>۵ روش ارتقای قابلیت‌های دسترسی‌پذیری اپل در iOS 27</title>
-      <link>https://mriman00789.github.io/Itnews/news/7346089a41.html</link>
-      <guid isPermaLink="false">https://www.engadget.com/2356414/apple-accessibility-features-updated-with-ios-27</guid>
-      <pubDate>Fri, 25 Dec 2026 13:15:00 GMT</pubDate>
-      <description>اپل همواره در زمینه ارائه قابلیت‌های دسترسی‌پذیری برای افراد دارای معلولیت پیشرو بوده است. اکنون در iOS 27 از هوش مصنوعی برای بهبود این ویژگی‌ها استفاده شده است.</description>
-      <category>موبایل</category>
-      <source>Engadget</source>
-    </item>
-    <item>
-      <title>هشدار چین درباره آشفتگی اقتصادی جهانی ناشی از قانون تراشه آمریکا</title>
-      <link>https://mriman00789.github.io/Itnews/news/6b2f257907.html</link>
-      <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/c9x22ny8pjpno</guid>
-      <pubDate>Fri, 25 Dec 2026 14:01:20 GMT</pubDate>
-      <description>چین درباره تبعات قانون جدید تراشه در آمریکا هشدار داده است. ترامپ نیز اذعان کرده که این قانون احتمالاً موجب یک جنگ تجاری گسترده و حتی پیامدهای بدتر خواهد شد.</description>
-      <category>سخت‌افزار</category>
-      <source>BBC Technology</source>
-    </item>
-    <item>
-      <title>۴ نکته برای استفاده بهینه از مک‌بوک پرو جدید با نمایشگر لمسی اولد</title>
-      <link>https://mriman00789.github.io/Itnews/news/fac58e24ba.html</link>
-      <guid isPermaLink="false">https://www.wired.com/story/4-tips-to-get-the-most-out-of-your-new-oled-touchscreen-macbook-pro</guid>
-      <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
-      <description>اولین لپ‌تاپ لمسی اپل امکان شخصی‌سازی‌های متعددی را برای کاربران فراهم می‌کند. همچنین امکان تغییر نور لوگوی اپل در پشت بدنه دستگاه وجود دارد.</description>
-      <category>کامپیوتر</category>
-      <source>Wired</source>
     </item>
   </channel>
 </rss>
